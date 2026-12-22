@@ -1,0 +1,63 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nisham Admin - Video Upload</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0e17;color:white;font-family:Arial}
+main{max-width:650px;margin:50px auto;padding:20px}
+.card{background:#151a29;padding:25px;border-radius:14px;border:1px solid #293149}
+h1{color:#91a5ff}
+input,textarea,button{width:100%;padding:14px;margin:10px 0;border-radius:8px;border:1px solid #30394f;background:#0b0e17;color:white}
+button{background:#647cff;border:0;font-weight:bold;cursor:pointer}
+#result{overflow-wrap:anywhere;color:#8de6b1}
+</style>
+</head>
+<body>
+<main>
+<div class="card">
+<h1>Nisham Admin</h1>
+<h3>Upload Video</h3>
+<form id="uploadForm">
+<input id="token" type="password" placeholder="Admin Upload Token" required>
+<input id="title" placeholder="Video Title" required>
+<textarea id="description" placeholder="Video Description"></textarea>
+<input id="video" type="file" accept="video/mp4,video/webm,video/quicktime" required>
+<button type="submit">Upload Video</button>
+</form>
+<p id="result"></p>
+</div>
+</main>
+<script>
+document.getElementById("uploadForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const result=document.getElementById("result");
+ const file=document.getElementById("video").files[0];
+ if(!file)return;
+ if(file.size>100*1024*1024){
+ result.textContent="Maximum file size is 100MB";
+ return;
+ }
+ const data=new FormData();
+ data.append("video",file);
+ data.append("title",document.getElementById("title").value);
+ data.append("description",document.getElementById("description").value);
+ result.textContent="Uploading...";
+ try{
+ const response=await fetch("/api/upload",{
+ method:"POST",
+ headers:{Authorization:"Bearer "+document.getElementById("token").value},
+ body:data
+ });
+ const json=await response.json();
+ result.textContent=json.success
+ ? "Upload successful! Video ID: "+json.video.id
+ : "Error: "+json.error;
+ }catch(err){result.textContent="Upload failed";}
+});
+</script>
+</body>
+</html>
