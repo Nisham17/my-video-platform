@@ -4,60 +4,276 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+
 <title>Nisham Admin - Video Upload</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#0b0e17;color:white;font-family:Arial}
-main{max-width:650px;margin:50px auto;padding:20px}
-.card{background:#151a29;padding:25px;border-radius:14px;border:1px solid #293149}
-h1{color:#91a5ff}
-input,textarea,button{width:100%;padding:14px;margin:10px 0;border-radius:8px;border:1px solid #30394f;background:#0b0e17;color:white}
-button{background:#647cff;border:0;font-weight:bold;cursor:pointer}
-#result{overflow-wrap:anywhere;color:#8de6b1}
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 20px;
+  background: #0b0e17;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+main {
+  max-width: 650px;
+  margin: 30px auto;
+}
+
+.card {
+  background: #151a29;
+  padding: 30px;
+  border-radius: 16px;
+  border: 1px solid #293149;
+}
+
+h1 {
+  color: #91a5ff;
+  font-size: 36px;
+}
+
+h3 {
+  margin-top: 30px;
+  font-size: 23px;
+}
+
+input, textarea, button {
+  width: 100%;
+  padding: 16px;
+  margin: 12px 0;
+  border-radius: 9px;
+  font-size: 16px;
+}
+
+input, textarea {
+  border: 1px solid #30394f;
+  background: #0b0e17;
+  color: white;
+}
+
+textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+
+input[type="file"] {
+  padding: 15px;
+}
+
+button {
+  background: #647cff;
+  color: white;
+  border: 0;
+  font-weight: bold;
+  cursor: pointer;
+  font-size: 17px;
+}
+
+button:disabled {
+  background: #444c70;
+  cursor: not-allowed;
+}
+
+#result {
+  margin-top: 20px;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  font-size: 16px;
+}
+
+.success {
+  color: #8de6b1;
+}
+
+.error {
+  color: #ff7777;
+}
+
+.loading {
+  color: #91a5ff;
+}
+
+@media (max-width: 500px) {
+  main {
+    margin: 15px auto;
+  }
+
+  .card {
+    padding: 20px;
+  }
+
+  h1 {
+    font-size: 30px;
+  }
+}
 </style>
 </head>
+
 <body>
+
 <main>
 <div class="card">
+
 <h1>Nisham Admin</h1>
+
 <h3>Upload Video</h3>
+
 <form id="uploadForm">
-<input id="token" type="password" placeholder="Admin Upload Token" required>
-<input id="title" placeholder="Video Title" required>
-<textarea id="description" placeholder="Video Description"></textarea>
-<input id="video" type="file" accept="video/mp4,video/webm,video/quicktime" required>
-<button type="submit">Upload Video</button>
+
+<input
+  id="token"
+  type="password"
+  placeholder="Admin Upload Token"
+  autocomplete="off"
+  required
+>
+
+<input
+  id="title"
+  type="text"
+  placeholder="Video Title"
+  required
+>
+
+<textarea
+  id="description"
+  placeholder="Video Description"
+></textarea>
+
+<input
+  id="video"
+  type="file"
+  accept="video/mp4,video/webm,video/quicktime"
+  required
+>
+
+<button id="uploadButton" type="submit">
+  Upload Video
+</button>
+
 </form>
+
 <p id="result"></p>
+
 </div>
 </main>
+
 <script>
-document.getElementById("uploadForm").addEventListener("submit",async e=>{
- e.preventDefault();
- const result=document.getElementById("result");
- const file=document.getElementById("video").files[0];
- if(!file)return;
- if(file.size>100*1024*1024){
- result.textContent="Maximum file size is 100MB";
- return;
- }
- const data=new FormData();
- data.append("video",file);
- data.append("title",document.getElementById("title").value);
- data.append("description",document.getElementById("description").value);
- result.textContent="Uploading...";
- try{
- const response=await fetch("/api/upload",{
- method:"POST",
- headers:{Authorization:"Bearer "+document.getElementById("token").value},
- body:data
- });
- const json=await response.json();
- result.textContent=json.success
- ? "Upload successful! Video ID: "+json.video.id
- : "Error: "+json.error;
- }catch(err){result.textContent="Upload failed";}
+
+const form = document.getElementById("uploadForm");
+const result = document.getElementById("result");
+const uploadButton = document.getElementById("uploadButton");
+
+// IMPORTANT:
+// This URL follows the routing configuration
+// shown in your Cloudflare screenshot.
+const UPLOAD_API = "/api/functions/api/upload";
+
+form.addEventListener("submit", async function(e) {
+
+  e.preventDefault();
+
+  const token = document.getElementById("token").value;
+  const title = document.getElementById("title").value.trim();
+  const description =
+    document.getElementById("description").value;
+
+  const file = document.getElementById("video").files[0];
+
+  if (!token || !title || !file) {
+    result.className = "error";
+    result.textContent = "Please fill in all required fields.";
+    return;
+  }
+
+  const allowedTypes = [
+    "video/mp4",
+    "video/webm",
+    "video/quicktime"
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    result.className = "error";
+    result.textContent = "Unsupported video format.";
+    return;
+  }
+
+  if (file.size > 100 * 1024 * 1024) {
+    result.className = "error";
+    result.textContent = "Maximum upload size is 100MB.";
+    return;
+  }
+
+  const data = new FormData();
+
+  data.append("video", file);
+  data.append("title", title);
+  data.append("description", description);
+
+  uploadButton.disabled = true;
+  uploadButton.textContent = "Uploading...";
+
+  result.className = "loading";
+  result.textContent = "Please wait. Uploading video...";
+
+  try {
+
+    const response = await fetch(UPLOAD_API, {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + token
+      },
+      body: data
+    });
+
+    const responseText = await response.text();
+
+    let json;
+
+    try {
+      json = JSON.parse(responseText);
+    } catch {
+      throw new Error(
+        "Server returned an invalid response. HTTP " +
+        response.status + ": " + responseText.slice(0, 200)
+      );
+    }
+
+    if (!response.ok || !json.success) {
+      throw new Error(
+        json.error || "Upload failed. HTTP " + response.status
+      );
+    }
+
+    result.className = "success";
+
+    result.textContent =
+      "Upload successful! Video ID: " + json.video.id;
+
+    form.reset();
+
+  } catch (error) {
+
+    console.error("UPLOAD ERROR:", error);
+
+    result.className = "error";
+    result.textContent = "Upload failed: " + error.message;
+
+  } finally {
+
+    uploadButton.disabled = false;
+    uploadButton.textContent = "Upload Video";
+
+  }
+
 });
+
 </script>
+
 </body>
 </html>
